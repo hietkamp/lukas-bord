@@ -1,6 +1,6 @@
 // Loket tussen het bord en de gegevens. Draait als Cloudflare Worker en lokaal onder Node.
 export const KOLOMMEN = ['gemeld', 'tedoen', 'bezig', 'klaar'];
-const VELDEN = { thema: 60, onderwerp: 140, omschrijving: 2000, actie: 200, stand: 2000, melder: 80 };
+const VELDEN = { thema: 60, onderwerp: 140, omschrijving: 2000, eigenaar: 80, actie: 200, stand: 2000, melder: 80 };
 const MAX_KAARTEN = 500;
 
 class Fout extends Error { constructor(status, tekst) { super(tekst); this.status = status; } }
@@ -86,7 +86,7 @@ export async function handel(request, env, store) {
       const velden = schoon(invoer, rol === 'beheer' ? Object.keys(VELDEN) : ['thema', 'onderwerp', 'omschrijving', 'melder']);
       if (!velden.onderwerp) throw new Fout(400, 'Vul een onderwerp in.');
       const kolom = rol === 'beheer' && KOLOMMEN.includes(invoer.kolom) ? invoer.kolom : 'gemeld';
-      const kaart = { id: crypto.randomUUID(), thema: 'Diversen', omschrijving: '', actie: '', stand: '', melder: '', ...velden, kolom, gewijzigd: nu };
+      const kaart = { id: crypto.randomUUID(), thema: 'Diversen', omschrijving: '', eigenaar: '', actie: '', stand: '', melder: '', ...velden, kolom, gewijzigd: nu };
       await wijzig(store, `Nieuw: ${kaart.onderwerp}`, d => {
         if (d.kaarten.length >= MAX_KAARTEN) throw new Fout(409, 'Het bord is vol.');
         d.kaarten.push(kaart);

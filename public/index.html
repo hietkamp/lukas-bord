@@ -40,7 +40,7 @@
   .blaadje path { fill:var(--vul); stroke:var(--rand); }
 
   .balk { position:sticky; top:0; z-index:5; background:#fffffff2; backdrop-filter:blur(8px); border-bottom:1px solid var(--lijn); }
-  .balk .breed { display:flex; flex-wrap:wrap; gap:12px 22px; align-items:center; padding-top:12px; padding-bottom:12px; }
+  .balk .breed { display:flex; flex-wrap:wrap; gap:10px 14px; align-items:center; padding-top:12px; padding-bottom:12px; }
   #stand { display:flex; flex-wrap:wrap; gap:6px 18px; margin:0 auto 0 0; padding:0; list-style:none; }
   #stand li { display:flex; align-items:center; gap:7px; }
   .stip { width:11px; height:15px; background:var(--vul); border:1.5px solid var(--rand); border-radius:100% 0 100% 0; transform:rotate(45deg); flex:none; }
@@ -64,7 +64,57 @@
   .leeg { color:var(--zacht); font-size:.93rem; margin:14px 4px; }
   .kaart { position:relative; cursor:pointer; background:#fff; border:1px solid var(--lijn); border-radius:4px 16px 16px 16px; padding:13px 16px 14px; margin-top:10px; transition:border-color .15s, box-shadow .15s; }
   .kaart:hover { border-color:var(--kleur); box-shadow:0 6px 18px -8px #2c282040; }
-  .thema { font-size:.8rem; color:var(--zacht); margin-bottom:2px; }
+  .kaart { border-left:4px solid var(--kleur); }
+  .kaart:hover { border-left-color:var(--kleur); }
+  .tag { display:inline-block; font-size:.76rem; font-weight:700; line-height:1.3; padding:3px 9px; border-radius:6px; background:var(--tagvlak); color:var(--taginkt); }
+  .kaart .tag { margin-bottom:8px; }
+  .voet { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-top:12px; font-size:.82rem; color:var(--zacht); }
+  .eigenaar { display:flex; align-items:center; gap:8px; min-width:0; }
+  .eigenaar span:last-child { overflow-wrap:anywhere; line-height:1.25; }
+  .rondje { width:28px; height:28px; border-radius:50%; flex:none; display:flex; align-items:center; justify-content:center; font-size:.72rem; font-weight:700; background:var(--tagvlak); color:var(--taginkt); }
+  .niemand .rondje { background:none; border:1.5px dashed #b5b8a8; }
+  .wanneer { text-align:right; }
+
+  .weergaven { display:flex; gap:2px; padding:3px; background:#eef0ea; border-radius:999px; }
+  .weergaven button { border:0; background:none; padding:7px 16px; }
+  .weergaven button[aria-pressed=true] { background:#fff; font-weight:700; box-shadow:0 1px 4px #2c282026; }
+  #filter, #wie { width:190px; max-width:100%; }
+  @media (max-width:1320px) { #stand { width:100%; } }
+  @media (max-width:600px) { #filter, #wie { width:calc(50% - 7px); } }
+  [hidden] { display:none !important; }
+
+  #lijst, #voortgang { padding-top:22px; padding-bottom:60px; }
+  #lijst details { margin-bottom:22px; }
+  #lijst summary { position:static; }
+  .rij { display:grid; grid-template-columns:minmax(0,4fr) minmax(0,2.4fr) minmax(0,2.4fr) minmax(0,1.6fr) 140px; gap:14px; align-items:center; background:#fff; border:1px solid var(--lijn); border-left:4px solid var(--kleur); border-radius:10px; padding:10px 14px; margin-top:6px; cursor:pointer; }
+  .rij:hover { box-shadow:0 6px 18px -10px #2c282055; }
+  .rij .titel { font-size:.98rem; }
+  .rij .eigenaar, .rij .wanneer { font-size:.85rem; color:var(--zacht); text-align:left; }
+  .rij select { padding:6px 8px; font-size:.88rem; }
+
+  table { width:100%; border-collapse:separate; border-spacing:0 8px; }
+  th { text-align:left; font-size:.85rem; color:var(--zacht); font-weight:700; padding:0 14px; }
+  td { background:#fff; padding:13px 14px; border-block:1px solid var(--lijn); }
+  td:first-child { border-left:1px solid var(--lijn); border-radius:12px 0 0 12px; }
+  td:last-child { border-right:1px solid var(--lijn); border-radius:0 12px 12px 0; }
+  th.getal, td.getal { text-align:right; font-variant-numeric:tabular-nums; width:76px; }
+  td button.tag { border:0; cursor:pointer; text-align:left; font-size:.85rem; }
+  .meter { display:flex; height:12px; min-width:120px; border-radius:99px; overflow:hidden; background:var(--knop); }
+  .meter i { display:block; height:100%; background:var(--vul); }
+  .procent { font-size:.8rem; color:var(--zacht); margin-top:4px; }
+  tfoot td { font-weight:700; }
+  @media (max-width:900px) {
+    .rij { grid-template-columns:1fr auto; row-gap:7px; }
+    .rij .titel { grid-column:1 / -1; }
+    .rij .wanneer:empty { display:none; }
+    thead { display:none; }
+    table, tbody, tfoot { display:block; }
+    tr { display:grid; grid-template-columns:repeat(3,1fr); background:#fff; border:1px solid var(--lijn); border-radius:14px; margin-bottom:10px; padding:6px 0; }
+    td, td:first-child, td:last-child { display:block; border:0; border-radius:0; padding:6px 14px; }
+    td:first-child, td:last-child { grid-column:1 / -1; }
+    td.getal { text-align:left; width:auto; }
+    td.getal::before { content:attr(data-kop); display:block; font-size:.76rem; font-weight:400; color:var(--zacht); }
+  }
   .titel { font-weight:700; font-size:1.03rem; line-height:1.3; overflow-wrap:anywhere; }
   .stand { font-size:.89rem; line-height:1.45; color:var(--zacht); margin:7px 0 0; display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
 
@@ -113,11 +163,15 @@
 </div>
 <div class="balk"><div class="breed">
   <ul id="stand"></ul>
+  <div class="weergaven" role="group" aria-label="Weergave"><button type="button" data-weergave="bord">Bord</button><button type="button" data-weergave="lijst">Lijst</button><button type="button" data-weergave="voortgang">Voortgang</button></div>
   <select id="filter" aria-label="Kies een thema"></select>
+  <select id="wie" aria-label="Kies een eigenaar"></select>
   <button class="hoofd" id="nieuw" hidden></button>
 </div></div>
 <p class="breed" id="melding" role="status">Het bord wordt geladen…</p>
 <main class="breed" id="bord"></main>
+<section class="breed" id="lijst" hidden></section>
+<section class="breed" id="voortgang" hidden></section>
 <dialog id="venster"><form method="dialog" id="form"></form></dialog>
 <script src="config.js"></script>
 <script>
@@ -156,10 +210,13 @@ function teken() {
   const gekozen = $('filter').value;
   $('filter').replaceChildren(el('option', { value: '', textContent: 'Alle thema’s' }), ...themas().map(t => el('option', { value: t, textContent: t })));
   $('filter').value = themas().includes(gekozen) ? gekozen : '';
+  const wie = $('wie').value;
+  $('wie').replaceChildren(el('option', { value: '', textContent: 'Alle eigenaren' }), el('option', { value: '-', textContent: 'Zonder eigenaar' }), ...eigenaren().map(n => el('option', { value: n, textContent: n })));
+  $('wie').value = wie === '-' || eigenaren().includes(wie) ? wie : '';
   const open = Object.fromEntries([...document.querySelectorAll('details.kolom')].map(d => [d.dataset.kolom, d.open]));
   const links = $('bord').scrollLeft, hoogtes = Object.fromEntries([...document.querySelectorAll('details.kolom')].map(d => [d.dataset.kolom, d.scrollTop]));
   $('bord').replaceChildren(...KOLOMMEN.map(([id, naam]) => {
-    const kaarten = bord.kaarten.filter(k => k.kolom === id && (!$('filter').value || k.thema === $('filter').value));
+    const kaarten = bord.kaarten.filter(k => k.kolom === id && zichtbaar(k));
     const kolom = el('details', { className: `kolom ${id}`, open: open[id] ?? true },
       el('summary', {}, el('span', { className: 'stip' }), naam, el('span', { className: 'aantal', textContent: kaarten.length })),
       ...kaarten.map(kaartje),
@@ -169,7 +226,9 @@ function teken() {
   }));
   $('bord').scrollLeft = links;
   document.querySelectorAll('details.kolom').forEach(d => d.scrollTop = hoogtes[d.dataset.kolom] || 0);
-  meetBalk();
+  tekenLijst();
+  tekenVoortgang();
+  toonWeergave();
   $('stand').replaceChildren(...[...KOLOMMEN].reverse().map(([id, naam]) =>
     el('li', { className: id }, el('button', { type: 'button', onclick: () => naarKolom(id) }, el('span', { className: 'stip' }), `${bord.kaarten.filter(k => k.kolom === id).length} ${naam.toLowerCase()}`))));
   tekenKruin();
@@ -182,6 +241,84 @@ function naarKolom(id) {
 }
 const meetBalk = () => { const b = document.querySelector('.balk'); document.documentElement.style.setProperty('--balk', getComputedStyle(b).position === 'sticky' ? `${b.offsetHeight}px` : '0px'); };
 addEventListener('resize', meetBalk);
+
+// Elk thema heeft een vaste kleur, elke eigenaar ook.
+const TINTEN = [['#e8e4fb','#46358f'],['#fde3ec','#962a55'],['#dcf0f4','#0f5c6d'],['#fbe9d7','#8a4a0f'],['#e2ecfd','#234c94'],['#f3e3f6','#733080'],['#dff1ea','#17614a'],['#f8e3e0','#8f342a'],['#ece9dc','#585026'],['#e4e8ee','#3b4a60']];
+const tint = (e, nummer) => { const [vlak, inkt] = TINTEN[nummer % TINTEN.length]; e.style.setProperty('--tagvlak', vlak); e.style.setProperty('--taginkt', inkt); return e; };
+const tag = (thema, soort = 'span') => tint(el(soort, { className: 'tag', textContent: thema }), Math.max(themas().indexOf(thema), 0));
+const eigenaren = () => [...new Set(bord.kaarten.map(k => k.eigenaar).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'nl'));
+const zichtbaar = k => (!$('filter').value || k.thema === $('filter').value) && (!$('wie').value || ($('wie').value === '-' ? !k.eigenaar : k.eigenaar === $('wie').value));
+function initialen(naam) {
+  const woorden = naam.split(/\s+/).filter(w => /^\p{L}/u.test(w));
+  return (woorden.length > 1 ? woorden[0][0] + woorden.at(-1)[0] : naam.slice(0, 2)).toUpperCase();
+}
+function eigenaarVan(k) {
+  const rondje = el('span', { className: 'rondje', textContent: k.eigenaar ? initialen(k.eigenaar) : '', ariaHidden: 'true' });
+  if (k.eigenaar) tint(rondje, [...k.eigenaar].reduce((s, c) => s + c.codePointAt(0), 3));
+  return el('span', { className: k.eigenaar ? 'eigenaar' : 'eigenaar niemand' }, rondje, el('span', { textContent: k.eigenaar || 'Nog geen eigenaar' }));
+}
+
+// Melders beginnen met de lijst, de stuurgroep met het bord. Een eigen keuze wordt onthouden.
+let weergave = null;
+const bewaarsleutel = () => `weergave-${bord.rol}`;
+function kies(naam) { weergave = naam; try { localStorage.setItem(bewaarsleutel(), naam); } catch {} toonWeergave(); }
+function toonWeergave() {
+  if (!weergave) {
+    try { weergave = localStorage.getItem(bewaarsleutel()); } catch {}
+    weergave ||= beheer() ? 'bord' : 'lijst';
+  }
+  for (const id of ['bord', 'lijst', 'voortgang']) $(id).hidden = id !== weergave;
+  document.querySelectorAll('[data-weergave]').forEach(b => b.setAttribute('aria-pressed', b.dataset.weergave === weergave));
+  meetBalk();
+}
+
+// Lijst: alle kaarten onder hun status.
+function tekenLijst() {
+  const dicht = new Set([...document.querySelectorAll('#lijst details:not([open])')].map(d => d.dataset.status));
+  $('lijst').replaceChildren(...KOLOMMEN.map(([id, naam]) => {
+    const kaarten = bord.kaarten.filter(k => k.kolom === id && zichtbaar(k));
+    const groep = el('details', { className: id, open: !dicht.has(id) },
+      el('summary', {}, el('span', { className: 'stip' }), naam, el('span', { className: 'aantal', textContent: kaarten.length })),
+      ...kaarten.map(regel), !kaarten.length && el('p', { className: 'leeg', textContent: LEEG[id] }));
+    groep.dataset.status = id;
+    return groep;
+  }));
+}
+function regel(k) {
+  let status = null;
+  if (beheer()) {
+    status = el('select', { ariaLabel: `Status van ${k.onderwerp}` }, ...KOLOMMEN.map(([id, naam]) => el('option', { value: id, textContent: naam })));
+    status.value = k.kolom;
+    status.onclick = e => e.stopPropagation();
+    status.onkeydown = e => e.stopPropagation();
+    status.onchange = () => bewaar(() => loket(`kaarten/${k.id}`, 'PATCH', { kolom: status.value, voor: null }));
+  }
+  const r = el('div', { className: `rij ${k.kolom}`, tabIndex: 0 },
+    el('div', { className: 'titel', textContent: k.onderwerp }), el('div', {}, tag(k.thema)), eigenaarVan(k),
+    el('span', { className: 'wanneer', textContent: k.actie }), status || el('span'));
+  r.onclick = () => toon(k);
+  r.onkeydown = e => { if (e.key === 'Enter') toon(k); };
+  return r;
+}
+
+// Voortgang: per thema hoeveel klaar, bezig en open is. Open is gemeld plus te doen.
+function tekenVoortgang() {
+  const binnenWie = bord.kaarten.filter(k => !$('wie').value || ($('wie').value === '-' ? !k.eigenaar : k.eigenaar === $('wie').value));
+  const rij = (kop, kaarten) => {
+    const klaar = kaarten.filter(k => k.kolom === 'klaar').length, bezig = kaarten.filter(k => k.kolom === 'bezig').length, open = kaarten.length - klaar - bezig;
+    const deel = (soort, n) => { const i = el('i', { className: soort }); i.style.width = `${100 * n / Math.max(kaarten.length, 1)}%`; return i; };
+    const getal = (naam, n) => { const td = el('td', { className: 'getal', textContent: n }); td.dataset.kop = naam; return td; };
+    return el('tr', {}, el('td', {}, kop), getal('Klaar', klaar), getal('Bezig', bezig), getal('Open', open),
+      el('td', {}, el('div', { className: 'meter' }, deel('klaar', klaar), deel('bezig', bezig)),
+        el('div', { className: 'procent', textContent: `${Math.round(100 * klaar / Math.max(kaarten.length, 1))}% klaar van ${kaarten.length}` })));
+  };
+  const naarThema = t => { const knop = tag(t, 'button'); knop.type = 'button'; knop.onclick = () => { $('filter').value = t; teken(); kies('lijst'); }; return knop; };
+  const regels = themas().map(t => [t, binnenWie.filter(k => k.thema === t)]).filter(([, k]) => k.length);
+  $('voortgang').replaceChildren(el('table', {},
+    el('thead', {}, el('tr', {}, ...[['Thema'], ['Klaar', 'getal'], ['Bezig', 'getal'], ['Open', 'getal'], ['Voortgang']].map(([n, c]) => el('th', { textContent: n, className: c || '' })))),
+    el('tbody', {}, ...regels.map(([t, k]) => rij(naarThema(t), k))),
+    el('tfoot', {}, rij(document.createTextNode('Alles samen'), binnenWie))));
+}
 
 // De kruin: één blad per onderwerp. Wat klaar is vult het hart, wat nieuw is zit aan de rand.
 const svg = (tag, eigenschappen, ...kinderen) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [n, v] of Object.entries(eigenschappen)) e.setAttribute(n, v); e.append(...kinderen); return e; };
@@ -208,7 +345,7 @@ function tekenKruin() {
     const vorm = svg('path', { d: 'M0 -21 C14 -13 15 8 0 21 C-15 8 -14 -13 0 -21Z' });
     vorm.style.animationDelay = `${i * 22}ms`;
     if (ontvouwd) vorm.style.animation = 'none';
-    const blad = svg('g', { class: `blaadje ${k.kolom}${$('filter').value && k.thema !== $('filter').value ? ' dof' : ''}`, transform: `translate(${x} ${y}) rotate(${draai}) scale(${maat})` }, svg('title', {}, k.onderwerp), vorm);
+    const blad = svg('g', { class: `blaadje ${k.kolom}${zichtbaar(k) ? '' : ' dof'}`, transform: `translate(${x} ${y}) rotate(${draai}) scale(${maat})` }, svg('title', {}, k.onderwerp), vorm);
     blad.onclick = () => toon(k);
     bladeren.push(blad);
   });
@@ -217,10 +354,11 @@ function tekenKruin() {
 }
 
 function kaartje(k) {
-  const kaart = el('article', { className: 'kaart', tabIndex: 0 },
-    el('div', { className: 'thema', textContent: k.thema }),
+  const kaart = el('article', { className: `kaart ${k.kolom}`, tabIndex: 0 },
+    tag(k.thema),
     el('div', { className: 'titel', textContent: k.onderwerp }),
     k.stand && el('p', { className: 'stand', textContent: k.stand }),
+    el('div', { className: 'voet' }, eigenaarVan(k), k.actie && el('span', { className: 'wanneer', textContent: k.actie })),
     beheer() && el('span', { className: 'greep', textContent: '⠿', ariaHidden: 'true' }));
   kaart.dataset.id = k.id;
   kaart.onclick = () => { if (!netGesleept) toon(k); };
@@ -341,8 +479,7 @@ async function bewaar(actie) {
 function toon(k) {
   const nieuw = !k, schrijven = nieuw || beheer();
   const velden = [['onderwerp','Onderwerp','input',140],['thema','Thema','select'],['omschrijving','Toelichting','textarea',2000]];
-  if (beheer()) velden.push(['actie','Wie heeft actie, en wanneer','input',200], ['stand','Stand van zaken','textarea',2000]);
-  else if (!nieuw) velden.push(['actie','Wie heeft actie, en wanneer','input',200], ['stand','Stand van zaken','textarea',2000]);
+  if (beheer() || !nieuw) velden.push(['eigenaar','Eigenaar','input',80], ['actie','Actie of datum','input',200], ['stand','Stand van zaken','textarea',2000]);
   if (nieuw && !beheer()) velden.push(['melder','Je naam (mag leeg blijven)','input',80]);
   else if (k?.melder) velden.push(['melder','Gemeld door','input',80]);
   const invoer = {};
@@ -357,9 +494,11 @@ function toon(k) {
     v.value = k?.[naam] ?? (naam === 'thema' ? ($('filter').value || 'Diversen') : '');
     if (soort === 'select') v.disabled = !schrijven; else v.readOnly = !schrijven;
     if (naam === 'onderwerp') v.required = true;
+    if (naam === 'eigenaar') v.setAttribute('list', 'namen');
     invoer[naam] = v;
     delen.push(el('label', {}, label, v));
   }
+  delen.push(el('datalist', { id: 'namen' }, ...eigenaren().map(n => el('option', { value: n }))));
   const waarden = () => Object.fromEntries(Object.entries(invoer).map(([n, v]) => [n, v.value]));
   const opslaan = el('button', { className: 'hoofd', type: 'submit', textContent: nieuw ? (beheer() ? 'Toevoegen' : 'Melden') : 'Opslaan' });
   delen.push(el('div', { className: 'knoppen' },
@@ -378,6 +517,8 @@ function toon(k) {
 
 $('nieuw').onclick = () => toon(null);
 $('filter').onchange = teken;
+$('wie').onchange = teken;
+document.querySelectorAll('[data-weergave]').forEach(b => b.onclick = () => kies(b.dataset.weergave));
 window.onhashchange = () => location.reload();
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('venster').open && !sleep) laad(); });
 laad();
