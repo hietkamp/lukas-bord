@@ -25,19 +25,18 @@
   #uitleg { color:var(--zacht); margin:0; max-width:46ch; }
   .dagen { margin:18px 0 22px; display:flex; align-items:baseline; gap:10px; color:var(--zacht); }
   .dagen b { font:400 2rem/1 'Young Serif',Georgia,serif; color:var(--inkt); }
-  #kruin { width:100%; height:auto; max-height:370px; display:block; align-self:end; overflow:visible; }
-  #kruin .tak { fill:none; stroke:var(--schors); stroke-linecap:round; }
-  #kruin .twijg { stroke-width:1.8; opacity:.55; }
-  .blaadje { cursor:pointer; transition:opacity .25s; }
-  .blaadje path { stroke-width:1.4; transform-box:fill-box; transform-origin:center; transition:transform .18s; animation:ontvouw .7s cubic-bezier(.2,1.4,.4,1) backwards; }
-  .blaadje:hover path { transform:scale(1.35); }
-  .blaadje.dof { opacity:.16; }
+  #kruin { width:100%; height:auto; max-height:420px; display:block; align-self:end; overflow:visible; }
+  .blaadje { cursor:pointer; opacity:.34; transition:opacity .2s, filter .2s; }
+  .blaadje.bezig { opacity:.68; }
+  .blaadje.klaar { opacity:1; }
+  .blaadje:hover { opacity:1; filter:drop-shadow(0 0 7px #2c282066); }
+  .blaadje.dof { opacity:.07; }
+  .blaadje path { transform-box:fill-box; transform-origin:center; animation:ontvouw .7s cubic-bezier(.2,1.4,.4,1) backwards; }
   @keyframes ontvouw { from { transform:scale(0); } }
   .gemeld { --kleur:var(--lucht); --vul:var(--lucht); --rand:#0191b8; }
   .tedoen { --kleur:#a9b39a; --vul:var(--knop); --rand:#9aa58b; }
   .bezig  { --kleur:var(--zon); --vul:var(--zon); --rand:#d29a05; }
   .klaar  { --kleur:var(--blad); --vul:var(--blad); --rand:#2c9039; }
-  .blaadje path { fill:var(--vul); stroke:var(--rand); }
 
   .balk { position:sticky; top:0; z-index:5; background:#fffffff2; backdrop-filter:blur(8px); border-bottom:1px solid var(--lijn); }
   .balk .breed { display:flex; flex-wrap:wrap; gap:10px 14px; align-items:center; padding-top:12px; padding-bottom:12px; }
@@ -155,10 +154,10 @@
     <div>
       <img class="logo" src="logo.svg" alt="Lukas Delft">
       <h1>Samen op weg naar één Lukas</h1>
-      <p id="uitleg">Elk blad aan de boom is een onderwerp dat we voor de fusie regelen.</p>
+      <p id="uitleg">Elk plukje bladeren is een onderwerp dat we voor de fusie regelen.</p>
       <p class="dagen" id="dagen"></p>
     </div>
-    <svg id="kruin" viewBox="0 0 640 380" aria-hidden="true"></svg>
+    <svg id="kruin" viewBox="-6 -6 812 850" aria-hidden="true"></svg>
   </div>
 </div>
 <div class="balk"><div class="breed">
@@ -174,6 +173,7 @@
 <section class="breed" id="voortgang" hidden></section>
 <dialog id="venster"><form method="dialog" id="form"></form></dialog>
 <script src="config.js"></script>
+<script src="boom.js"></script>
 <script>
 const KOLOMMEN = [['gemeld','Gemeld'],['tedoen','Te doen'],['bezig','Bezig'],['klaar','Klaar']];
 const LEEG = { gemeld: 'Nieuwe meldingen komen hier binnen.', tedoen: 'Niets meer dat wacht.', bezig: 'Nog niemand is hiermee bezig.', klaar: 'Wat af is, komt hier te staan.' };
@@ -206,7 +206,7 @@ function teken() {
   document.title = bord.titel;
   $('nieuw').hidden = false;
   $('nieuw').textContent = beheer() ? '+ Nieuwe kaart' : '+ Meld iets dat ontbreekt';
-  $('uitleg').textContent = beheer() ? 'Elk blad is een onderwerp voor de fusie. Sleep een kaart verder als hij vordert, op de telefoon aan ⠿, en tik erop om hem bij te werken.' : 'Elk blad is een onderwerp voor de fusie. Je ziet de hele lijst. Mis je iets? Meld het, dan kijkt de stuurgroep ernaar.';
+  $('uitleg').textContent = beheer() ? 'De boom kleurt mee: elk plukje bladeren is een onderwerp, en wat klaar is staat vol in kleur. Sleep een kaart verder als hij vordert, op de telefoon aan ⠿.' : 'De boom kleurt mee: elk plukje bladeren is een onderwerp, en wat klaar is staat vol in kleur. Mis je iets in de lijst? Meld het, dan kijkt de stuurgroep ernaar.';
   const gekozen = $('filter').value;
   $('filter').replaceChildren(el('option', { value: '', textContent: 'Alle thema’s' }), ...themas().map(t => el('option', { value: t, textContent: t })));
   $('filter').value = themas().includes(gekozen) ? gekozen : '';
@@ -320,36 +320,38 @@ function tekenVoortgang() {
     el('tfoot', {}, rij(document.createTextNode('Alles samen'), binnenWie))));
 }
 
-// De kruin: één blad per onderwerp. Wat klaar is vult het hart, wat nieuw is zit aan de rand.
+// De boom uit het logo. Elk onderwerp is een groepje bladeren; wat klaar is staat vol in kleur, vanuit het hart.
 const svg = (tag, eigenschappen, ...kinderen) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [n, v] of Object.entries(eigenschappen)) e.setAttribute(n, v); e.append(...kinderen); return e; };
 let ontvouwd = false;
-const KNOPEN = [[188,196],[222,222],[262,245],[456,188],[420,214],[372,240],[292,108],[298,150],[310,190],[380,128],[352,166],[336,205],[320,232],[320,262]];
+
+// Bladeren die bij elkaar hangen staan na elkaar (Hilbertkromme), zodat een onderwerp één plukje vormt.
+function hilbert(x, y) {
+  let d = 0;
+  for (let s = 512; s > 0; s >>= 1) {
+    const rx = x & s ? 1 : 0, ry = y & s ? 1 : 0;
+    d += s * s * ((3 * rx) ^ ry);
+    if (!ry) { if (rx) { x = 1023 - x; y = 1023 - y; } [x, y] = [y, x]; }
+  }
+  return d;
+}
+const BLADEREN = window.BOOM.bladeren.map(([kleur, d, x, y]) => ({ kleur, d, x, y })).sort((a, b) => hilbert(a.x, a.y) - hilbert(b.x, b.y));
 
 function tekenKruin() {
   const volgorde = ['klaar', 'bezig', 'tedoen', 'gemeld'];
   const kaarten = [...bord.kaarten].sort((a, b) => volgorde.indexOf(a.kolom) - volgorde.indexOf(b.kolom) || a.id.localeCompare(b.id));
-  const n = Math.max(kaarten.length, 1), maat = Math.min(1.55, Math.max(.5, Math.sqrt(52 / n)));
-  const takken = [
-    // drie wortels die samen één stam worden
-    ['M236 378 C280 372 306 358 312 322', 7], ['M404 378 C360 372 334 358 328 322', 7], ['M320 379 L320 322', 7],
-    ['M320 340 C318 300 322 262 320 222', 19], ['M320 282 C292 252 246 240 188 196', 9], ['M320 268 C352 236 396 232 456 188', 9], ['M320 232 C316 190 300 160 292 108', 8], ['M320 236 C332 196 360 168 380 128', 6],
-  ].map(([d, w]) => svg('path', { d, class: 'tak', 'stroke-width': w }));
-  const twijgen = [], bladeren = [];
-  kaarten.forEach((k, i) => {
-    const r = Math.sqrt((i + .6) / n), h = i * 2.399963;
-    const x = 320 + Math.cos(h) * r * 238, y = 144 + Math.sin(h) * r * 122;
-    const draai = Math.atan2(y - 235, x - 320) * 180 / Math.PI + 90;
-    // elke twijg ontspringt aan het dichtstbijzijnde punt van een tak
-    const [tx, ty] = KNOPEN.filter(p => p[1] > y).concat([[320, 232]]).sort((a, b) => Math.hypot(a[0] - x, a[1] - y) - Math.hypot(b[0] - x, b[1] - y))[0];
-    twijgen.push(svg('path', { d: `M${tx} ${ty} Q ${(tx + x) / 2} ${(ty + y) / 2 + 14} ${x} ${y}`, class: 'tak twijg' }));
-    const vorm = svg('path', { d: 'M0 -21 C14 -13 15 8 0 21 C-15 8 -14 -13 0 -21Z' });
-    vorm.style.animationDelay = `${i * 22}ms`;
-    if (ontvouwd) vorm.style.animation = 'none';
-    const blad = svg('g', { class: `blaadje ${k.kolom}${zichtbaar(k) ? '' : ' dof'}`, transform: `translate(${x} ${y}) rotate(${draai}) scale(${maat})` }, svg('title', {}, k.onderwerp), vorm);
+  const n = kaarten.length, totaal = BLADEREN.length;
+  const plukjes = Array.from({ length: n }, (_, i) => { const van = Math.floor(i * totaal / n); return BLADEREN.slice(van, Math.max(van + 1, Math.floor((i + 1) * totaal / n))); });
+  const hart = p => p.reduce((s, b) => s + Math.hypot(b.x - 400, b.y - 330), 0) / p.length;
+  plukjes.sort((a, b) => hart(a) - hart(b));
+  const groepen = kaarten.map((k, i) => {
+    const blad = svg('g', { class: `blaadje ${k.kolom}${zichtbaar(k) ? '' : ' dof'}` }, svg('title', {}, k.onderwerp),
+      ...plukjes[i].map(b => { const p = svg('path', { d: b.d, fill: b.kleur }); p.style.animationDelay = `${i * 22}ms`; if (ontvouwd) p.style.animation = 'none'; return p; }));
     blad.onclick = () => toon(k);
-    bladeren.push(blad);
+    return blad;
   });
-  $('kruin').replaceChildren(...twijgen, ...takken, ...bladeren);
+  // Zonder onderwerpen staat de boom gewoon in blad.
+  const leeg = n ? [] : BLADEREN.map(b => svg('path', { d: b.d, fill: b.kleur }));
+  $('kruin').replaceChildren(svg('path', { d: window.BOOM.stam, fill: '#746a59' }), ...leeg, ...groepen);
   ontvouwd = true;
 }
 
