@@ -46,6 +46,7 @@
 <script src="config.js"></script>
 <script>
 const KOLOMMEN = [['gemeld','Gemeld'],['tedoen','Te doen'],['bezig','Bezig'],['klaar','Klaar']];
+if (location.protocol === 'http:' && !['localhost', '127.0.0.1'].includes(location.hostname)) location.replace(location.href.replace('http:', 'https:'));
 const sleutel = location.hash.slice(1);
 let bord = null;
 const $ = id => document.getElementById(id);

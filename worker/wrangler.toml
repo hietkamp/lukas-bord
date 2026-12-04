@@ -7,4 +7,4 @@ workers_dev = true
 # Die worden ingevoerd met: npx wrangler secret put <NAAM>
 [vars]
 GH_REPO = "hietkamp/lukas-bord-gegevens"
-HERKOMST = "https://hietkamp.github.io"
+HERKOMST = "https://hietkamp.nl"
