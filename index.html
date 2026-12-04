@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Op weg naar Lukas</title>
+<style>
+  :root { --oranje:#fe6900; --inkt:#222; --grijs:#666; --vlak:#f4f2ef; }
+  * { box-sizing:border-box; }
+  body { margin:0; font:16px/1.4 system-ui,sans-serif; color:var(--inkt); background:#fff; }
+  header { padding:14px 16px; border-bottom:4px solid var(--oranje); display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+  h1 { font-size:1.2rem; margin:0 auto 0 0; }
+  button, select, input, textarea { font:inherit; }
+  button { border:1px solid #bbb; background:#fff; border-radius:8px; padding:8px 14px; cursor:pointer; }
+  button.hoofd { background:var(--oranje); border-color:var(--oranje); color:#fff; font-weight:600; }
+  select, input, textarea { width:100%; padding:8px; border:1px solid #bbb; border-radius:8px; background:#fff; }
+  header select { width:auto; }
+  #uitleg, #melding { padding:0 16px; color:var(--grijs); }
+  #bord { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px; padding:12px 16px 40px; align-items:start; }
+  @media (max-width:800px) { #bord { grid-template-columns:1fr; } }
+  details.kolom { background:var(--vlak); border-radius:10px; padding:8px; }
+  summary { font-weight:700; cursor:pointer; padding:4px; }
+  .kaart { background:#fff; border-radius:8px; padding:10px; margin-top:8px; box-shadow:0 1px 3px #0002; }
+  .thema { font-size:.75rem; color:var(--grijs); text-transform:uppercase; letter-spacing:.03em; }
+  .titel { display:block; width:100%; text-align:left; border:0; padding:2px 0; font-weight:600; }
+  .stand { font-size:.9rem; color:var(--grijs); margin:4px 0 0; }
+  .knoppen { display:flex; justify-content:space-between; gap:8px; margin-top:8px; }
+  .knoppen button { font-size:.85rem; padding:6px 10px; }
+  dialog { border:0; border-radius:12px; width:min(560px,94vw); padding:18px; box-shadow:0 10px 40px #0005; }
+  dialog label { display:block; margin-top:10px; font-weight:600; font-size:.9rem; }
+  dialog .knoppen { margin-top:16px; flex-wrap:wrap; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="titel">Op weg naar Lukas</h1>
+  <select id="filter" aria-label="Kies een thema"></select>
+  <button class="hoofd" id="nieuw" hidden></button>
+</header>
+<p id="uitleg"></p>
+<p id="melding" role="status">Het bord wordt geladen…</p>
+<main id="bord"></main>
+<dialog id="venster"><form method="dialog" id="form"></form></dialog>
+<script src="config.js"></script>
+<script>
+const KOLOMMEN = [['gemeld','Gemeld'],['tedoen','Te doen'],['bezig','Bezig'],['klaar','Klaar']];
+const sleutel = location.hash.slice(1);
+let bord = null;
+const $ = id => document.getElementById(id);
+const el = (tag, eigenschappen = {}, ...kinderen) => { const e = Object.assign(document.createElement(tag), eigenschappen); e.append(...kinderen.filter(Boolean)); return e; };
+const beheer = () => bord.rol === 'beheer';
+const themas = () => [...new Set(bord.kaarten.map(k => k.thema).concat('Diversen'))];
+
+async function loket(pad, methode = 'GET', inhoud) {
+  const r = await fetch(`${window.LOKET}/api/${pad}`, { method: methode, headers: { 'X-Sleutel': sleutel, 'Content-Type': 'application/json' }, body: inhoud && JSON.stringify(inhoud) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.fout || 'Er ging iets mis.');
+  return j;
+}
+
+async function laad() {
+  try {
+    bord = await loket('bord');
+    $('melding').textContent = '';
+    teken();
+  } catch (e) { $('melding').textContent = e.message; }
+}
+
+function teken() {
+  $('titel').textContent = bord.titel;
+  $('nieuw').hidden = false;
+  $('nieuw').textContent = beheer() ? '+ Nieuwe kaart' : '+ Meld iets dat ontbreekt';
+  $('uitleg').textContent = beheer() ? 'Verschuif een kaart met de knoppen. Tik op de titel om hem bij te werken.' : 'Je ziet de hele lijst. Mis je iets? Meld het, dan kijkt de stuurgroep ernaar.';
+  const gekozen = $('filter').value;
+  $('filter').replaceChildren(el('option', { value: '', textContent: 'Alle thema’s' }), ...themas().map(t => el('option', { value: t, textContent: t })));
+  $('filter').value = themas().includes(gekozen) ? gekozen : '';
+  const open = Object.fromEntries([...document.querySelectorAll('details.kolom')].map(d => [d.dataset.kolom, d.open]));
+  $('bord').replaceChildren(...KOLOMMEN.map(([id, naam], i) => {
+    const kaarten = bord.kaarten.filter(k => k.kolom === id && (!$('filter').value || k.thema === $('filter').value));
+    const kolom = el('details', { className: 'kolom', open: open[id] ?? true }, el('summary', { textContent: `${naam} (${kaarten.length})` }), ...kaarten.map(k => kaartje(k, i)));
+    kolom.dataset.kolom = id;
+    return kolom;
+  }));
+}
+
+function kaartje(k, i) {
+  const schuif = (naar, tekst) => el('button', { type: 'button', textContent: tekst, onclick: e => { e.target.disabled = true; bewaar(() => loket(`kaarten/${k.id}`, 'PATCH', { kolom: naar })); } });
+  return el('article', { className: 'kaart' },
+    el('div', { className: 'thema', textContent: k.thema }),
+    el('button', { type: 'button', className: 'titel', textContent: k.onderwerp, onclick: () => toon(k) }),
+    k.stand && el('p', { className: 'stand', textContent: k.stand }),
+    beheer() && el('div', { className: 'knoppen' },
+      i > 0 ? schuif(KOLOMMEN[i - 1][0], `← ${KOLOMMEN[i - 1][1]}`) : el('span'),
+      i < 3 ? schuif(KOLOMMEN[i + 1][0], `${KOLOMMEN[i + 1][1]} →`) : el('span')));
+}
+
+async function bewaar(actie) {
+  try { await actie(); $('venster').close(); await laad(); }
+  catch (e) { alert(e.message); await laad(); }
+}
+
+function toon(k) {
+  const nieuw = !k, schrijven = nieuw || beheer();
+  const velden = [['onderwerp','Onderwerp','input',140],['thema','Thema','select'],['omschrijving','Toelichting','textarea',2000]];
+  if (beheer()) velden.push(['actie','Wie heeft actie, en wanneer','input',200], ['stand','Stand van zaken','textarea',2000]);
+  else if (!nieuw) velden.push(['actie','Wie heeft actie, en wanneer','input',200], ['stand','Stand van zaken','textarea',2000]);
+  if (nieuw && !beheer()) velden.push(['melder','Je naam (mag leeg blijven)','input',80]);
+  else if (k?.melder) velden.push(['melder','Gemeld door','input',80]);
+  const invoer = {};
+  const delen = [el('h2', { textContent: nieuw ? $('nieuw').textContent.replace('+ ', '') : (schrijven ? 'Kaart bijwerken' : 'Kaart') })];
+  for (const [naam, label, soort, max] of velden) {
+    const v = el(soort);
+    if (soort === 'select') v.append(...themas().map(t => el('option', { value: t, textContent: t })));
+    else { v.maxLength = max; if (soort === 'textarea') v.rows = 3; }
+    v.value = k?.[naam] ?? (naam === 'thema' ? ($('filter').value || 'Diversen') : '');
+    if (soort === 'select') v.disabled = !schrijven; else v.readOnly = !schrijven;
+    if (naam === 'onderwerp') v.required = true;
+    invoer[naam] = v;
+    delen.push(el('label', {}, label, v));
+  }
+  const waarden = () => Object.fromEntries(Object.entries(invoer).map(([n, v]) => [n, v.value]));
+  const opslaan = el('button', { className: 'hoofd', type: 'submit', textContent: nieuw ? (beheer() ? 'Toevoegen' : 'Melden') : 'Opslaan' });
+  delen.push(el('div', { className: 'knoppen' },
+    el('button', { type: 'button', textContent: schrijven ? 'Annuleren' : 'Sluiten', onclick: () => $('venster').close() }),
+    !nieuw && beheer() && el('button', { type: 'button', textContent: 'Verwijderen', onclick: () => confirm('Deze kaart verwijderen?') && bewaar(() => loket(`kaarten/${k.id}`, 'DELETE')) }),
+    schrijven && opslaan));
+  $('form').replaceChildren(...delen);
+  $('form').onsubmit = e => {
+    e.preventDefault();
+    if (!invoer.onderwerp.value.trim()) return invoer.onderwerp.focus();
+    opslaan.disabled = true;
+    bewaar(() => nieuw ? loket('kaarten', 'POST', { ...waarden(), kolom: beheer() ? 'tedoen' : 'gemeld' }) : loket(`kaarten/${k.id}`, 'PATCH', waarden())).finally(() => opslaan.disabled = false);
+  };
+  $('venster').showModal();
+}
+
+$('nieuw').onclick = () => toon(null);
+$('filter').onchange = teken;
+window.onhashchange = () => location.reload();
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('venster').open) laad(); });
+laad();
+</script>
+</body>
+</html>

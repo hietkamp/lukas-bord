@@ -1,0 +1,10 @@
+name = "lukas-bord"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+# De drie geheimen (GH_TOKEN, BEHEER_SLEUTEL, MELD_SLEUTEL) staan niet in dit bestand.
+# Die worden ingevoerd met: npx wrangler secret put <NAAM>
+[vars]
+GH_REPO = "hietkamp/lukas-bord-gegevens"
+HERKOMST = "https://hietkamp.github.io"
