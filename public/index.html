@@ -52,9 +52,11 @@
   #melding { color:var(--zacht); }
   #melding:empty { display:none; }
 
-  #bord { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:18px; padding-top:22px; padding-bottom:60px; align-items:start; }
+  #bord { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:18px; padding-top:22px; padding-bottom:60px; align-items:stretch; }
   details.kolom { border-radius:16px; padding:0 0 4px; min-height:130px; }
   summary { display:flex; align-items:center; gap:10px; cursor:pointer; list-style:none; font:400 1.3rem/1.2 'Young Serif',Georgia,serif; padding:8px 4px 12px; border-bottom:3px solid var(--kleur); }
+  summary { position:sticky; top:var(--balk,0px); z-index:2; background:var(--grond); }
+  .kolom.doel summary { background:#fff; }
   summary::-webkit-details-marker { display:none; }
   summary .aantal { margin-left:auto; font:700 .95rem 'Instrument',sans-serif; color:var(--zacht); }
   summary::after { content:''; width:7px; height:7px; border:solid var(--zacht); border-width:0 1.5px 1.5px 0; transform:rotate(-45deg); transition:transform .15s; }
@@ -83,9 +85,17 @@
   dialog label > * { margin-top:5px; font-weight:400; font-size:1rem; }
   [readonly], select:disabled { background:var(--grond); }
 
-  @media (max-width:1000px) { #bord { grid-template-columns:repeat(2,minmax(0,1fr)); } }
-  @media (max-width:760px) { .breed { padding-left:16px; padding-right:16px; } .hero { grid-template-columns:1fr; gap:0; padding-top:18px; } .logo { width:138px; margin-bottom:16px; } .dagen { margin:12px 0 4px; } .balk { position:static; } #stand { width:100%; } }
-  @media (max-width:600px) { #bord { grid-template-columns:1fr; } }
+  #stand button { display:flex; align-items:center; gap:7px; border:0; background:none; padding:2px 0; border-radius:4px; }
+  /* Smalle schermen: kolommen naast elkaar, zijwaarts vegen, elke kolom scrolt zelf. */
+  @media (max-width:900px) {
+    #bord { display:flex; overflow-x:auto; gap:14px; height:calc(100vh - 12px); height:calc(100dvh - 12px); padding-top:10px; padding-bottom:12px; scroll-snap-type:x mandatory; scroll-padding-inline:16px; }
+    details.kolom { flex:0 0 min(82vw,340px); overflow-y:auto; scroll-snap-align:start; padding-bottom:40px; }
+    summary { top:0; }
+    .kolom.doel { outline-offset:-2px; }
+    body.sleept #bord { scroll-snap-type:none; }
+    .balk { position:static; }
+  }
+  @media (max-width:760px) { .breed { padding-left:16px; padding-right:16px; } .hero { grid-template-columns:1fr; gap:0; padding-top:18px; } .logo { width:138px; margin-bottom:16px; } .dagen { margin:12px 0 4px; } #stand { width:100%; } }
   @media (prefers-reduced-motion:reduce) { * { animation:none !important; transition:none !important; } }
 </style>
 </head>
@@ -147,6 +157,7 @@ function teken() {
   $('filter').replaceChildren(el('option', { value: '', textContent: 'Alle thema’s' }), ...themas().map(t => el('option', { value: t, textContent: t })));
   $('filter').value = themas().includes(gekozen) ? gekozen : '';
   const open = Object.fromEntries([...document.querySelectorAll('details.kolom')].map(d => [d.dataset.kolom, d.open]));
+  const links = $('bord').scrollLeft, hoogtes = Object.fromEntries([...document.querySelectorAll('details.kolom')].map(d => [d.dataset.kolom, d.scrollTop]));
   $('bord').replaceChildren(...KOLOMMEN.map(([id, naam]) => {
     const kaarten = bord.kaarten.filter(k => k.kolom === id && (!$('filter').value || k.thema === $('filter').value));
     const kolom = el('details', { className: `kolom ${id}`, open: open[id] ?? true },
@@ -156,10 +167,21 @@ function teken() {
     kolom.dataset.kolom = id;
     return kolom;
   }));
+  $('bord').scrollLeft = links;
+  document.querySelectorAll('details.kolom').forEach(d => d.scrollTop = hoogtes[d.dataset.kolom] || 0);
+  meetBalk();
   $('stand').replaceChildren(...[...KOLOMMEN].reverse().map(([id, naam]) =>
-    el('li', { className: id }, el('span', { className: 'stip' }), `${bord.kaarten.filter(k => k.kolom === id).length} ${naam.toLowerCase()}`)));
+    el('li', { className: id }, el('button', { type: 'button', onclick: () => naarKolom(id) }, el('span', { className: 'stip' }), `${bord.kaarten.filter(k => k.kolom === id).length} ${naam.toLowerCase()}`))));
   tekenKruin();
 }
+
+function naarKolom(id) {
+  const kolom = document.querySelector(`details[data-kolom=${id}]`);
+  kolom.open = true;
+  kolom.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'start' });
+}
+const meetBalk = () => { const b = document.querySelector('.balk'); document.documentElement.style.setProperty('--balk', getComputedStyle(b).position === 'sticky' ? `${b.offsetHeight}px` : '0px'); };
+addEventListener('resize', meetBalk);
 
 // De kruin: één blad per onderwerp. Wat klaar is vult het hart, wat nieuw is zit aan de rand.
 const svg = (tag, eigenschappen, ...kinderen) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const [n, v] of Object.entries(eigenschappen)) e.setAttribute(n, v); e.append(...kinderen); return e; };
@@ -238,10 +260,18 @@ function beweeg(e) {
   mik();
 }
 
+// Ook in de marge of tussen twee kolommen telt de dichtstbijzijnde kolom.
+function kolomBij(x, y) {
+  const r = $('bord').getBoundingClientRect();
+  if (y < r.top || y > r.bottom) return null;
+  const afstand = k => { const b = k.getBoundingClientRect(); return Math.max(b.left - x, x - b.right, 0); };
+  return [...document.querySelectorAll('.kolom')].sort((a, b) => afstand(a) - afstand(b))[0] ?? null;
+}
+
 function mik() {
   sleep.zweef.style.left = `${sleep.px - sleep.dx}px`;
   sleep.zweef.style.top = `${sleep.py - sleep.dy}px`;
-  const kolom = document.elementFromPoint(sleep.px, sleep.py)?.closest('.kolom');
+  const kolom = kolomBij(sleep.px, sleep.py);
   document.querySelectorAll('.kolom.doel').forEach(d => d.classList.remove('doel'));
   sleep.streep.remove();
   sleep.doel = null;
@@ -255,8 +285,22 @@ function mik() {
 
 function scrolMee() {
   if (!sleep?.los) return;
-  const rand = 70, stap = sleep.py < rand ? -12 : sleep.py > innerHeight - rand ? 12 : 0;
-  if (stap) { scrollBy(0, stap); mik(); }
+  const rand = 60, vlak = $('bord');
+  const richting = (p, begin, eind) => p < begin + rand ? -12 : p > eind - rand ? 12 : 0;
+  let bewogen = false;
+  const schuif = (doos, dx, dy) => { const x = doos.scrollLeft, y = doos.scrollTop; doos.scrollBy(dx, dy); bewogen ||= x !== doos.scrollLeft || y !== doos.scrollTop; };
+  // zijwaarts tussen de kolommen
+  if (vlak.scrollWidth > vlak.clientWidth) schuif(vlak, richting(sleep.px, 0, innerWidth), 0);
+  // omhoog en omlaag: eerst binnen de kolom, anders de hele pagina
+  const kolom = kolomBij(sleep.px, sleep.py);
+  let eigen = false;
+  if (kolom && kolom.scrollHeight > kolom.clientHeight) {
+    const r = kolom.getBoundingClientRect(), dy = richting(sleep.py, Math.max(r.top, 0) + 40, Math.min(r.bottom, innerHeight)), voor = kolom.scrollTop;
+    if (dy) { schuif(kolom, 0, dy); eigen = voor !== kolom.scrollTop; }
+  }
+  const dy = richting(sleep.py, parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--balk')) || 0, innerHeight);
+  if (!eigen && dy) schuif(document.scrollingElement, 0, dy);
+  if (bewogen) mik();
   requestAnimationFrame(scrolMee);
 }
 
