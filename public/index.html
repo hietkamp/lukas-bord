@@ -27,7 +27,14 @@
   .titel { display:block; width:100%; text-align:left; border:0; padding:2px 0; font-weight:600; }
   .stand { font-size:.9rem; color:var(--grijs); margin:4px 0 0; }
   .knoppen { display:flex; justify-content:space-between; gap:8px; margin-top:8px; }
-  .knoppen button { font-size:.85rem; padding:6px 10px; }
+  .kaart { position:relative; cursor:pointer; }
+  .sleepbaar { cursor:grab; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; padding-right:44px; }
+  .greep { position:absolute; top:0; right:0; width:44px; height:100%; display:flex; align-items:center; justify-content:center; color:#999; font-size:1.4rem; touch-action:none; cursor:grab; }
+  .kaart.weg { opacity:.3; }
+  .zweeft { position:fixed; z-index:10; pointer-events:none; margin:0; box-shadow:0 12px 30px #0005; transform:rotate(1.5deg); }
+  .kolom.doel { outline:3px dashed var(--oranje); outline-offset:-3px; }
+  .invoeg { height:4px; background:var(--oranje); border-radius:2px; margin-top:8px; }
+  body.sleept, body.sleept * { cursor:grabbing !important; user-select:none; }
   dialog { border:0; border-radius:12px; width:min(560px,94vw); padding:18px; box-shadow:0 10px 40px #0005; }
   dialog label { display:block; margin-top:10px; font-weight:600; font-size:.9rem; }
   dialog .knoppen { margin-top:16px; flex-wrap:wrap; }
@@ -73,29 +80,113 @@ function teken() {
   $('titel').textContent = bord.titel;
   $('nieuw').hidden = false;
   $('nieuw').textContent = beheer() ? '+ Nieuwe kaart' : '+ Meld iets dat ontbreekt';
-  $('uitleg').textContent = beheer() ? 'Verschuif een kaart met de knoppen. Tik op de titel om hem bij te werken.' : 'Je ziet de hele lijst. Mis je iets? Meld het, dan kijkt de stuurgroep ernaar.';
+  $('uitleg').textContent = beheer() ? 'Sleep een kaart naar een andere kolom (op de telefoon aan ⠿). Tik op een kaart om hem bij te werken.' : 'Je ziet de hele lijst. Mis je iets? Meld het, dan kijkt de stuurgroep ernaar.';
   const gekozen = $('filter').value;
   $('filter').replaceChildren(el('option', { value: '', textContent: 'Alle thema’s' }), ...themas().map(t => el('option', { value: t, textContent: t })));
   $('filter').value = themas().includes(gekozen) ? gekozen : '';
   const open = Object.fromEntries([...document.querySelectorAll('details.kolom')].map(d => [d.dataset.kolom, d.open]));
-  $('bord').replaceChildren(...KOLOMMEN.map(([id, naam], i) => {
+  $('bord').replaceChildren(...KOLOMMEN.map(([id, naam]) => {
     const kaarten = bord.kaarten.filter(k => k.kolom === id && (!$('filter').value || k.thema === $('filter').value));
-    const kolom = el('details', { className: 'kolom', open: open[id] ?? true }, el('summary', { textContent: `${naam} (${kaarten.length})` }), ...kaarten.map(k => kaartje(k, i)));
+    const kolom = el('details', { className: 'kolom', open: open[id] ?? true }, el('summary', { textContent: `${naam} (${kaarten.length})` }), ...kaarten.map(kaartje));
     kolom.dataset.kolom = id;
     return kolom;
   }));
 }
 
-function kaartje(k, i) {
-  const schuif = (naar, tekst) => el('button', { type: 'button', textContent: tekst, onclick: e => { e.target.disabled = true; bewaar(() => loket(`kaarten/${k.id}`, 'PATCH', { kolom: naar })); } });
-  return el('article', { className: 'kaart' },
+function kaartje(k) {
+  const kaart = el('article', { className: 'kaart', tabIndex: 0 },
     el('div', { className: 'thema', textContent: k.thema }),
-    el('button', { type: 'button', className: 'titel', textContent: k.onderwerp, onclick: () => toon(k) }),
+    el('div', { className: 'titel', textContent: k.onderwerp }),
     k.stand && el('p', { className: 'stand', textContent: k.stand }),
-    beheer() && el('div', { className: 'knoppen' },
-      i > 0 ? schuif(KOLOMMEN[i - 1][0], `← ${KOLOMMEN[i - 1][1]}`) : el('span'),
-      i < 3 ? schuif(KOLOMMEN[i + 1][0], `${KOLOMMEN[i + 1][1]} →`) : el('span')));
+    beheer() && el('span', { className: 'greep', textContent: '⠿', ariaHidden: 'true' }));
+  kaart.dataset.id = k.id;
+  kaart.onclick = () => { if (!netGesleept) toon(k); };
+  kaart.onkeydown = e => { if (e.key === 'Enter') toon(k); };
+  if (beheer()) { kaart.classList.add('sleepbaar'); kaart.onpointerdown = e => pak(e, k, kaart); }
+  return kaart;
 }
+
+// Slepen met muis, pen en vinger. Met de vinger pak je de kaart aan de greep, zodat vegen blijft scrollen.
+let sleep = null, netGesleept = false;
+
+function pak(e, k, kaart) {
+  if (sleep || e.button !== 0 || (e.pointerType === 'touch' && !e.target.closest('.greep'))) return;
+  const r = kaart.getBoundingClientRect();
+  sleep = { k, kaart, id: e.pointerId, x: e.clientX, y: e.clientY, px: e.clientX, py: e.clientY, dx: e.clientX - r.left, dy: e.clientY - r.top, breed: r.width, los: false };
+  addEventListener('pointermove', beweeg);
+  addEventListener('pointerup', zetNeer);
+  addEventListener('pointercancel', stop);
+  addEventListener('keydown', escape);
+}
+
+function beweeg(e) {
+  if (e.pointerId !== sleep.id) return;
+  sleep.px = e.clientX; sleep.py = e.clientY;
+  if (!sleep.los) {
+    if (Math.hypot(sleep.px - sleep.x, sleep.py - sleep.y) < 6) return;
+    sleep.los = true;
+    sleep.zweef = sleep.kaart.cloneNode(true);
+    sleep.zweef.classList.add('zweeft');
+    sleep.zweef.style.width = `${sleep.breed}px`;
+    document.body.append(sleep.zweef);
+    sleep.kaart.classList.add('weg');
+    document.body.classList.add('sleept');
+    sleep.streep = el('div', { className: 'invoeg' });
+    scrolMee();
+  }
+  mik();
+}
+
+function mik() {
+  sleep.zweef.style.left = `${sleep.px - sleep.dx}px`;
+  sleep.zweef.style.top = `${sleep.py - sleep.dy}px`;
+  const kolom = document.elementFromPoint(sleep.px, sleep.py)?.closest('.kolom');
+  document.querySelectorAll('.kolom.doel').forEach(d => d.classList.remove('doel'));
+  sleep.streep.remove();
+  sleep.doel = null;
+  if (!kolom) return;
+  kolom.classList.add('doel');
+  const na = [...kolom.querySelectorAll('.kaart')].filter(c => c !== sleep.kaart)
+    .find(c => { const r = c.getBoundingClientRect(); return sleep.py < r.top + r.height / 2; });
+  if (kolom.open) na ? na.before(sleep.streep) : kolom.append(sleep.streep);
+  sleep.doel = { kolom: kolom.dataset.kolom, voor: na?.dataset.id ?? null };
+}
+
+function scrolMee() {
+  if (!sleep?.los) return;
+  const rand = 70, stap = sleep.py < rand ? -12 : sleep.py > innerHeight - rand ? 12 : 0;
+  if (stap) { scrollBy(0, stap); mik(); }
+  requestAnimationFrame(scrolMee);
+}
+
+function stop() {
+  removeEventListener('pointermove', beweeg);
+  removeEventListener('pointerup', zetNeer);
+  removeEventListener('pointercancel', stop);
+  removeEventListener('keydown', escape);
+  sleep.zweef?.remove(); sleep.streep?.remove();
+  sleep.kaart.classList.remove('weg');
+  document.body.classList.remove('sleept');
+  document.querySelectorAll('.kolom.doel').forEach(d => d.classList.remove('doel'));
+  if (sleep.los) { netGesleept = true; setTimeout(() => netGesleept = false, 50); }
+  sleep = null;
+}
+const escape = e => { if (e.key === 'Escape') stop(); };
+
+function zetNeer(e) {
+  if (e.pointerId !== sleep.id) return;
+  const { k, los, doel } = sleep;
+  stop();
+  if (!los || !doel) return;
+  // Meteen tonen, daarna opslaan.
+  const kaarten = bord.kaarten.filter(x => x.id !== k.id);
+  const j = kaarten.findIndex(x => x.id === doel.voor);
+  kaarten.splice(j < 0 ? kaarten.length : j, 0, { ...k, kolom: doel.kolom });
+  bord.kaarten = kaarten;
+  teken();
+  wachtrij = wachtrij.then(() => bewaar(() => loket(`kaarten/${k.id}`, 'PATCH', doel)));
+}
+let wachtrij = Promise.resolve();
 
 async function bewaar(actie) {
   try { await actie(); $('venster').close(); await laad(); }
@@ -111,6 +202,9 @@ function toon(k) {
   else if (k?.melder) velden.push(['melder','Gemeld door','input',80]);
   const invoer = {};
   const delen = [el('h2', { textContent: nieuw ? $('nieuw').textContent.replace('+ ', '') : (schrijven ? 'Kaart bijwerken' : 'Kaart') })];
+  // Zonder muis of vinger kan de kolom ook hier worden gekozen.
+  const kolomKeuze = !nieuw && beheer() ? el('select', {}, ...KOLOMMEN.map(([id, naam]) => el('option', { value: id, textContent: naam }))) : null;
+  if (kolomKeuze) { kolomKeuze.value = k.kolom; delen.push(el('label', {}, 'Kolom', kolomKeuze)); }
   for (const [naam, label, soort, max] of velden) {
     const v = el(soort);
     if (soort === 'select') v.append(...themas().map(t => el('option', { value: t, textContent: t })));
@@ -132,7 +226,7 @@ function toon(k) {
     e.preventDefault();
     if (!invoer.onderwerp.value.trim()) return invoer.onderwerp.focus();
     opslaan.disabled = true;
-    bewaar(() => nieuw ? loket('kaarten', 'POST', { ...waarden(), kolom: beheer() ? 'tedoen' : 'gemeld' }) : loket(`kaarten/${k.id}`, 'PATCH', waarden())).finally(() => opslaan.disabled = false);
+    bewaar(() => nieuw ? loket('kaarten', 'POST', { ...waarden(), kolom: beheer() ? 'tedoen' : 'gemeld' }) : loket(`kaarten/${k.id}`, 'PATCH', { ...waarden(), kolom: kolomKeuze.value })).finally(() => opslaan.disabled = false);
   };
   $('venster').showModal();
 }
@@ -140,7 +234,7 @@ function toon(k) {
 $('nieuw').onclick = () => toon(null);
 $('filter').onchange = teken;
 window.onhashchange = () => location.reload();
-document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('venster').open) laad(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('venster').open && !sleep) laad(); });
 laad();
 </script>
 </body>

@@ -1,3 +1,3 @@
 # Lukas-bord
 
-Eenvoudig kanbanbord. De pagina staat op GitHub Pages, het loket (worker/) draait bij Cloudflare en de gegevens staan in een besloten repository. Zonder geheime link toont de pagina niets.
+Eenvoudig kanbanbord. Een Cloudflare Worker (worker/) levert de pagina (public/) en is het loket; de gegevens staan in een besloten repository. Zonder geheime link toont de pagina niets.

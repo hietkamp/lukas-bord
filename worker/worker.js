@@ -104,7 +104,16 @@ export async function handel(request, env, store) {
       const velden = schoon(invoer, Object.keys(VELDEN));
       if (velden.onderwerp === '') throw new Fout(400, 'Vul een onderwerp in.');
       if (KOLOMMEN.includes(invoer.kolom)) velden.kolom = invoer.kolom;
-      const kaart = await wijzig(store, `Gewijzigd: ${m[1]}`, d => Object.assign(d.kaarten[zoek(d)], velden, { gewijzigd: nu }));
+      const kaart = await wijzig(store, `Gewijzigd: ${m[1]}`, d => {
+        const i = zoek(d), k = Object.assign(d.kaarten[i], velden, { gewijzigd: nu });
+        // 'voor' bepaalt de plek: vóór die kaart, of bij null achteraan.
+        if ('voor' in invoer && invoer.voor !== k.id) {
+          d.kaarten.splice(i, 1);
+          const j = d.kaarten.findIndex(x => x.id === invoer.voor);
+          d.kaarten.splice(j < 0 ? d.kaarten.length : j, 0, k);
+        }
+        return k;
+      });
       return antwoord(kaart);
     }
     throw new Fout(404, 'Onbekend adres.');
